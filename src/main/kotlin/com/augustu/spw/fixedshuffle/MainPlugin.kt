@@ -22,6 +22,7 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicLong
 
 class MainPlugin(
     pluginContext: PluginContext
@@ -50,8 +51,8 @@ class MainPlugin(
         }.onFailure { logThrowable("start(): PlaybackController load failed", it) }
 
         runCatching {
-            Class.forName("com.xuncorp.spc.core.queue.PlaybackQueueState")
-            Class.forName("com.xuncorp.spc.core.queue.Ϳ")
+            Class.forName("androidx.compose.ui.ས")
+            Class.forName("androidx.compose.ui.Ɩ")
             logDebug("start(): raw queue classes loaded")
         }.onFailure { logThrowable("start(): raw queue class load failed", it) }
 
@@ -62,26 +63,40 @@ class MainPlugin(
                 val bridge = InternalPlaybackBridge()
                 logDebug("monitor(): event listener initialized")
                 var lastModeWasRandom = false
+                var lastObservedMode: String? = null
+                val events = AtomicLong()
                 bridge.playbackQueueStates().collect { stateValue ->
+                    val event = events.incrementAndGet()
                     try {
                         val modeObj = bridge.getModeMethod.invoke(stateValue)
                         val isRandom = bridge.isRandomMode(modeObj)
+                        val modeName = modeObj?.toString()
+                        if (modeName != lastObservedMode) {
+                            logDebug { "monitor[$event]: mode=$modeName random=$isRandom previousRandom=$lastModeWasRandom normalSize=${(bridge.getNormalQueueMethod.invoke(stateValue) as? List<*>)?.size} normalIndex=${bridge.getNormalIndexMethod.invoke(stateValue)} randomSize=${(bridge.getRandomQueueMethod.invoke(stateValue) as? List<*>)?.size} randomIndex=${bridge.getRandomIndexMethod.invoke(stateValue)}" }
+                            lastObservedMode = modeName
+                        }
                         if (isRandom && !lastModeWasRandom) {
                             val normalQueue = bridge.unwrapPlaybackQueue(bridge.getNormalQueueMethod.invoke(stateValue))
                             if (normalQueue.size >= 2) {
                                 val seqEnum = bridge.selectLinearMode(modeObj)
+                                val started = System.nanoTime()
+                                logDebug { "monitor[$event]: requesting mode=$seqEnum; timeout=1000ms" }
                                 bridge.changePlaybackMode(seqEnum)
                                 val latestState = bridge.awaitPlaybackMode(isRandom = false)
-                                    ?: error("Playback mode did not leave random mode within timeout")
+                                    ?: run {
+                                        logDebug { "monitor[$event]: mode wait timed out after ${(System.nanoTime() - started) / 1_000_000}ms; latestMode=${bridge.getModeMethod.invoke(bridge.requirePlaybackQueueStateValue())}" }
+                                        error("Playback mode did not leave random mode within timeout")
+                                    }
+                                logDebug { "monitor[$event]: mode observed=${bridge.getModeMethod.invoke(latestState)} after ${(System.nanoTime() - started) / 1_000_000}ms; starting reorder" }
                                 val movedItemCount = bridge.shuffleNormalQueueKeepingCurrent(latestState)
-                                logDebug("monitor(): fixed shuffle reordered $movedItemCount items without replacing current media")
+                                logDebug { "monitor[$event]: reorder commands submitted for queueSize=$movedItemCount; elapsed=${(System.nanoTime() - started) / 1_000_000}ms; host completion not confirmed" }
                             } else {
                                 logDebug("monitor(): random mode entered with fewer than two items")
                             }
                         }
                         lastModeWasRandom = isRandom
                     } catch (t: Throwable) {
-                        logThrowable("monitor(): state handling failed", t)
+                        logThrowable("monitor[$event]: state handling failed", t)
                     }
                 }
             }.onFailure { logThrowable("monitor(): listener terminated", it) }

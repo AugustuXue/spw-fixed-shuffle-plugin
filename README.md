@@ -5,7 +5,7 @@ Fixed Shuffle Queue 是一款为 [Salt Player for Windows (SPW)](https://github.
 - [Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3821989242)
 - [GitHub Releases](https://github.com/AugustuXue/spw-fixed-shuffle-plugin/releases)
 
-当前发布版本适配 Salt Player for Windows（Steam）1.19.0。
+当前发布版本适配 Salt Player for Windows（Steam）1.20.0。
 
 ## 安装与使用
 

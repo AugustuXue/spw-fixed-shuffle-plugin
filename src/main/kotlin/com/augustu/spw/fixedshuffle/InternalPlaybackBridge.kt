@@ -28,9 +28,9 @@ class InternalPlaybackBridge {
     )
 
     // Original class file names:
-    // PlaybackQueueState.class and PlaybackQueueItem's raw class file Ϳ.class.
-    private val playbackQueueStateClass = Class.forName("com.xuncorp.spc.core.queue.PlaybackQueueState")
-    private val playbackQueueItemClass = Class.forName("com.xuncorp.spc.core.queue.Ϳ")
+    // SPW 1.20.0: raw binary names, not the logical names from Kotlin metadata.
+    private val playbackQueueStateClass = Class.forName("androidx.compose.ui.ས")
+    private val playbackQueueItemClass = Class.forName("androidx.compose.ui.Ɩ")
 
     // Original Unicode method names, in the exact order reported by JADX.
     val getModeMethod: Method = playbackQueueStateClass.getDeclaredMethod("Ϳ").apply { isAccessible = true }
